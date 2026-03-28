@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard IoT</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            padding: 20px;
+            background-color: #f7f2f2;
+            transition: background-color 0.5s;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 400px !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📊 Dashboard IoT</h1>
+
+    <div class="card">
+        <h2>🌡️ Temperatura Média</h2>
+        <p id="media" style="font-size: 30px;"></p>
+    </div>
+
+    <div class="card">
+        <h2>📈 Dados em Tempo Real</h2>
+        <canvas id="grafico"></canvas>
+    </div>
+
+</div>
+
+<script>
+
+    const ctx = document.getElementById('grafico');
+
+    let chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Temperatura',
+                    data: [],
+                    borderWidth: 2
+                },
+                {
+                    label: 'Umidade',
+                    data: [],
+                    borderWidth: 2
+                }
+            ]
+        }
+    });
+
+    async function carregarDados() {
+        const response = await fetch('/iot/dados/grafico');
+        const dados = await response.json();
+
+        const labels = dados.map(d => {
+            const data = new Date(d.dataHora);
+            return data.toLocaleTimeString();
+        });
+
+        const temperaturas = dados.map(d => d.temperature);
+        const umidade = dados.map(d => d.humidity);
+
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = temperaturas;
+        chart.data.datasets[1].data = umidade;
+
+        // 🔥 pega última temperatura
+        const ultimaTemp = temperaturas[temperaturas.length - 1];
+
+        // 🎨 muda cor do fundo
+        if (ultimaTemp > 30) {
+            document.body.style.backgroundColor = '#ff4d4d';
+        } else if (ultimaTemp > 25) {
+            document.body.style.backgroundColor = '#ffcccc';
+        } else {
+            document.body.style.backgroundColor = '#e6f7ff';
+        }
+
+        chart.update();
+    }
+
+    async function carregarMedia() {
+        const res = await fetch("/iot/media-temperatura");
+        const media = await res.json();
+
+        document.getElementById("media").innerText = media.toFixed(2) + " °C";
+    }
+
+    setInterval(() => {
+        carregarDados();
+        carregarMedia();
+    }, 5000);
+
+    carregarDados();
+    carregarMedia();
+
+</script>
+
+</body>
+</html>
